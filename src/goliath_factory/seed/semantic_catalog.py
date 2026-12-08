@@ -8,20 +8,13 @@ import sys
 
 from goliath_app.semantic.export import _schema_id, content_hash_for
 
+from goliath_factory.db import open_connection
 from goliath_factory.semantic.catalog import SEMANTIC_CATALOG, SEMANTIC_REQUESTS
 from goliath_factory.semantic.export import request_row_type
 
 
 def _connect():
-    import psycopg
-
-    return psycopg.connect(
-        host=os.environ["PGHOST"],
-        port=os.environ.get("PGPORT", "5432"),
-        dbname=os.environ["PGDATABASE"],
-        user=os.environ["PGUSER"],
-        password=os.environ.get("PGPASSWORD"),
-    )
+    return open_connection()
 
 
 def _entity_by_code(code: str):

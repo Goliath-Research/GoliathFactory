@@ -6,6 +6,7 @@
 # Example:
 #   export PGHOST=localhost PGPORT=5432 PGDATABASE=goliath_factory PGUSER=postgres
 #   export PGPASSWORD='...'
+#   export PGSSLROOTCERT=/path/to/database-provider-ca.pem
 #   ./scripts/apply_domain_schema.sh
 
 set -euo pipefail
@@ -18,7 +19,10 @@ SCHEMA_DIR="$REPO_ROOT/database/schema"
 export PGPORT="${PGPORT:-5432}"
 : "${PGDATABASE:?Set PGDATABASE (libpq database name)}"
 : "${PGUSER:?Set PGUSER (libpq user)}"
-export PGSSLMODE="${PGSSLMODE:-prefer}"
+# Require a TLS server certificate signed by PGSSLROOTCERT (libpq default:
+# ~/.postgresql/root.crt) that names PGHOST. Passed as a connection string so
+# PGSSLMODE or a PGSERVICE entry cannot weaken it.
+PSQL_CONNINFO="sslmode=verify-full"
 
 if [[ -z "${PGPASSWORD:-}" && -z "${PGPASSFILE:-}" ]]; then
   echo "Set PGPASSWORD or PGPASSFILE for database authentication." >&2
@@ -70,11 +74,11 @@ for name in "${SCRIPTS[@]}"; do
 done
 
 echo "[INFO] GoliathFactory domain schema: database=${PGDATABASE} host=${PGHOST}"
-psql -X -q -v ON_ERROR_STOP=1 -c "SELECT current_user AS db_user, version();"
+psql -X -q -v ON_ERROR_STOP=1 -d "$PSQL_CONNINFO" -c "SELECT current_user AS db_user, version();"
 
 for name in "${SCRIPTS[@]}"; do
   echo "[INFO] applying database/schema/${name}"
-  psql -X -q -v ON_ERROR_STOP=1 -f "$SCHEMA_DIR/$name"
+  psql -X -q -v ON_ERROR_STOP=1 -d "$PSQL_CONNINFO" -f "$SCHEMA_DIR/$name"
 done
 
 echo "[INFO] domain schema apply complete (${#SCRIPTS[@]} files)"

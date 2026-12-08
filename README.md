@@ -37,6 +37,7 @@ After GoliathApp platform schema is on a database:
 
 ```bash
 export PGHOST=... PGDATABASE=... PGUSER=... PGPASSWORD=...
+export PGSSLROOTCERT=/path/to/database-provider-ca.pem  # TLS with verify-full is required
 ./scripts/apply_domain_schema.sh
 goliath-factory-seed-semantic
 goliath-factory-seed-nav
