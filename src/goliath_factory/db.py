@@ -8,9 +8,25 @@ from typing import Generator, Optional
 
 import psycopg
 
+# Passed as an explicit connection parameter so PGSSLMODE or a service file
+# cannot weaken it. The server certificate is checked against PGSSLROOTCERT
+# (libpq default: ~/.postgresql/root.crt) and must name PGHOST.
+SSLMODE = "verify-full"
+
 
 def libpq_configured() -> bool:
     return bool(os.environ.get("PGHOST") and os.environ.get("PGDATABASE") and os.environ.get("PGUSER"))
+
+
+def open_connection(*, user: Optional[str] = None) -> psycopg.Connection:
+    return psycopg.connect(
+        host=os.environ["PGHOST"],
+        port=os.environ.get("PGPORT", "5432"),
+        dbname=os.environ["PGDATABASE"],
+        user=user or os.environ["PGUSER"],
+        password=os.environ.get("PGPASSWORD"),
+        sslmode=SSLMODE,
+    )
 
 
 @contextmanager
@@ -20,13 +36,7 @@ def connect(
 ) -> Generator[psycopg.Connection, None, None]:
     if not libpq_configured():
         raise RuntimeError("Set PGHOST, PGDATABASE, and PGUSER for database access")
-    with psycopg.connect(
-        host=os.environ["PGHOST"],
-        port=os.environ.get("PGPORT", "5432"),
-        dbname=os.environ["PGDATABASE"],
-        user=user or os.environ["PGUSER"],
-        password=os.environ.get("PGPASSWORD"),
-    ) as conn:
+    with open_connection(user=user) as conn:
         yield conn
 
 

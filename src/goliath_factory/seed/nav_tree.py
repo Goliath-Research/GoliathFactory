@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 import sys
 
+from goliath_factory.db import open_connection
+
 NAV_SPEC = (
     ("Factory", None, 25, "mfg_root", "mfg"),
     ("Work orders", "Factory", 10, "mfg_work_orders", "mfg.work_order.list_open"),
@@ -25,15 +27,7 @@ NAV_SPEC = (
 
 
 def _connect():
-    import psycopg
-
-    return psycopg.connect(
-        host=os.environ["PGHOST"],
-        port=os.environ.get("PGPORT", "5432"),
-        dbname=os.environ["PGDATABASE"],
-        user=os.environ["PGUSER"],
-        password=os.environ.get("PGPASSWORD"),
-    )
+    return open_connection()
 
 
 def _ensure_node_info(cur, name: str, frame_key: str) -> int:
